@@ -15,7 +15,7 @@ Deux applications WhatsApp en TypeScript, dans un seul dépôt :
 | PDF fictifs fournis | [`fixtures`](fixtures) |
 | Terraform | [`infra/main.tf`](infra/main.tf) |
 | CI/CD, option GitHub Actions | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
-| Démonstration WhatsApp réelle | [étapes ci-dessous](#démonstration-whatsapp-réelle) |
+| Démonstration WhatsApp réelle | Vidéos : [exercice 1](demo/exercice-1.mp4), [exercice 2](demo/exercice-2.mp4) ; [étapes pour la reproduire](#démonstration-whatsapp-réelle) |
 
 ## Essayer en deux minutes, sans compte
 
@@ -42,11 +42,11 @@ Les démos exécutent le vrai code face à un faux serveur Meta. L'exercice 1 y 
 | `docker build`, démarrage de l'image, `/sante` | Testé avec des identifiants factices |
 | `terraform fmt -check`, `init -backend=false`, `validate` | Testé avec Terraform 1.10 |
 | `npm run eval:gemini` | Testé avec `gemini-3.5-flash-lite` : 12 cas sur 13 au dernier passage. Écart : « il me faut 8 de standard » a donné un devis de 8 plaques au lieu d'une question |
-| WhatsApp réel, exercice 1 | Testé avec le numéro de test Meta : demande écrite et vocale, devis, remplacement d'un devis, commande confirmée par le bouton. Validation par note vocale : non concluante, notes non comprises |
-| WhatsApp réel, exercice 2 | Proposé : testé seulement face au faux serveur Meta |
+| WhatsApp réel, exercice 1 | Testé avec le numéro de test Meta, [vidéo](demo/exercice-1.mp4) : note vocale, devis 1, devis 2 qui le remplace, refus du devis 1, commande confirmée par le bouton. Validation par note vocale : essayée, notes non comprises |
+| WhatsApp réel, exercice 2 | Testé avec le numéro de test Meta, [vidéo](demo/exercice-2.mp4) : ordonnance P01 reçue, même bilan refusé la seconde fois, bilan d'un autre patient mis en contrôle |
 | `terraform plan`, `apply` | Proposé : demande un projet Google Cloud |
-| Pipeline GitHub Actions | Proposé : syntaxe relue, premier passage au premier push |
-| Déploiement Cloud Run | Proposé |
+| Pipeline GitHub Actions : `tests`, `terraform`, `image` | Testé : réussi au premier push |
+| Déploiement Cloud Run (tâche `deploiement`) | Proposé : demande un projet Google Cloud |
 
 ## Architecture
 
@@ -106,6 +106,8 @@ L'ordonnance part seulement si **toutes** ces conditions sont réunies :
 **Numéros masqués.** Depuis 2026, un utilisateur WhatsApp peut cacher son numéro derrière un nom d'utilisateur ; Meta fournit alors un identifiant, le BSUID. L'application le mémorise au premier échange pour reconnaître le patient ensuite. Si un même numéro se présente avec un autre BSUID, rien ne part, car la ligne a pu être réattribuée.
 
 ## Démonstration WhatsApp réelle
+
+Les vidéos sont dans [`demo`](demo). Dans celle de l'exercice 2, les passages où le téléphone affichait des fichiers personnels ont été coupés.
 
 ### 1. Créer l'application Meta
 
