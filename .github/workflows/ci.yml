@@ -1,0 +1,94 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - name: Tests sur la base embarquée
+        run: npm test
+      - name: Tests sur PostgreSQL
+        run: npm test
+        env:
+          TEST_DATABASE_URL: postgres://postgres:ci@localhost:5432/postgres
+
+  terraform:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform -chdir=infra fmt -check
+      - run: terraform -chdir=infra init -backend=false
+      - run: terraform -chdir=infra validate
+
+  image:
+    needs: [tests, terraform]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t whatsapp:${{ github.sha }} .
+      - name: L'image démarre et répond
+        run: |
+          docker run -d --name app -p 8080:8080 \
+            -e APP=ordonnances -e ADMIN_PASSWORD=motdepasse-ci -e WHATSAPP_TOKEN=x \
+            -e WHATSAPP_APP_SECRET=x -e WHATSAPP_VERIFY_TOKEN=x -e WHATSAPP_WABA_ID=x \
+            whatsapp:${{ github.sha }}
+          for i in $(seq 1 30); do curl -fs localhost:8080/sante && exit 0; sleep 1; done
+          docker logs app; exit 1
+
+  # Proposé, non testé : demande un projet Google Cloud.
+  # Lancement manuel depuis main, avec approbation dans l'environnement « production ».
+  deploiement:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT }}/images/whatsapp:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - run: gcloud auth configure-docker "${{ vars.GCP_REGION }}-docker.pkg.dev" --quiet
+      - run: docker build -t "$IMAGE" . && docker push "$IMAGE"
+      - name: Mise à jour des deux services
+        run: |
+          for s in wa-commandes wa-ordonnances; do
+            gcloud run services update "$s" --image "$IMAGE" --region "${{ vars.GCP_REGION }}" --project "${{ vars.GCP_PROJECT }}"
+          done

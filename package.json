@@ -1,0 +1,35 @@
+{
+  "name": "test-technique-agentic-whatsapp",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test tests/*.test.ts",
+    "start": "node dist/main.js",
+    "dev:ex1": "node --env-file-if-exists=.env --import tsx src/main.ts commandes 3001",
+    "dev:ex2": "node --env-file-if-exists=.env --import tsx src/main.ts ordonnances 3002",
+    "demo:ex1": "node --import tsx tests/demo-ex1.ts",
+    "demo:ex2": "node --import tsx tests/demo-ex2.ts",
+    "eval:gemini": "node --env-file-if-exists=.env --import tsx tests/eval-gemini.ts"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@google/genai": "^3.12.0",
+    "@hono/node-server": "^2.2.0",
+    "hono": "^5.0.5",
+    "pg": "^8.23.1",
+    "unpdf": "^3.1.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
+  }
+}
